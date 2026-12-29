@@ -1,0 +1,9 @@
+# Local build and IDE output. Versioned mod DLLs are distributed with the mod.
+**/bin/
+**/obj/
+.vs/
+.idea/
+*.user
+*.suo
+*.pdb
+*.mdb
