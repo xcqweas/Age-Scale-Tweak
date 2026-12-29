@@ -1,32 +1,27 @@
 <Project Sdk="Microsoft.NET.Sdk">
-
   <PropertyGroup>
-    <TargetFramework>net472</TargetFramework>
-    <AssemblyName>AgeScale</AssemblyName>
-    <OutputPath>..\Assemblies\</OutputPath>
+    <TargetFrameworks>net472;net48;net10.0</TargetFrameworks>
+    <GameVersion Condition="'$(TargetFramework)' == 'net472'">1.5</GameVersion>
+    <GameVersion Condition="'$(TargetFramework)' == 'net48'">1.6</GameVersion>
+    <GameVersion Condition="'$(TargetFramework)' == 'net10.0'">1.7</GameVersion>
+    <RimWorldInstall Condition="'$(RimWorldInstall)' == ''">$(MSBuildProjectDirectory)/../../..</RimWorldInstall>
+    <HarmonyInstall Condition="'$(HarmonyInstall)' == ''">$(RimWorldInstall)/../../workshop/content/294100/2009463077</HarmonyInstall>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <OutputPath>bin/$(Configuration)/$(GameVersion)/</OutputPath>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+    <LangVersion>latest</LangVersion>
   </PropertyGroup>
-
-  <PropertyGroup>
-    <RimWorldInstall>D:\SteamLibrary\steamapps\common\RimWorld</RimWorldInstall>
-    <HarmonyInstall>C:\Program Files (x86)\Steam\steamapps\workshop\content\294100\2009463077</HarmonyInstall>
-  </PropertyGroup>
-
   <ItemGroup>
-    <Reference Include="Assembly-CSharp">
-      <HintPath>$(RimWorldInstall)\RimWorldWin64_Data\Managed\Assembly-CSharp.dll</HintPath>
-      <Private>false</Private>
-    </Reference>
-
-    <Reference Include="UnityEngine.CoreModule">
-      <HintPath>$(RimWorldInstall)\RimWorldWin64_Data\Managed\UnityEngine.CoreModule.dll</HintPath>
-      <Private>false</Private>
-    </Reference>
-
-    <Reference Include="0Harmony">
-      <HintPath>D:\SteamLibrary\steamapps\workshop\content\294100\2009463077\1.5\Assemblies\0Harmony.dll</HintPath>
-      <Private>false</Private>
-    </Reference>
+    <Reference Include="0Harmony" HintPath="$(HarmonyInstall)/$(GameVersion)/Assemblies/0Harmony.dll" Private="false" />
+    <PackageReference Condition="'$(GameVersion)' == '1.5'" Include="Krafs.Rimworld.Ref" Version="1.5.4409" PrivateAssets="all" />
+    <PackageReference Condition="'$(GameVersion)' == '1.6'" Include="Krafs.Rimworld.Ref" Version="1.6.4871" PrivateAssets="all" />
   </ItemGroup>
-
+  <ItemGroup Condition="'$(GameVersion)' == '1.7'">
+    <Reference Include="Assembly-CSharp" HintPath="$(RimWorldInstall)/Assembly-CSharp.dll" Private="false" />
+    <Reference Include="UnityStubs" HintPath="$(RimWorldInstall)/UnityStubs.dll" Private="false" />
+    <Reference Include="Waylith.UnityCompat" HintPath="$(RimWorldInstall)/Waylith.UnityCompat.dll" Private="false" />
+  </ItemGroup>
+  <Target Name="InstallMod" AfterTargets="Build" Condition="'$(Configuration)' == 'Release' and '$(GameVersion)' != ''">
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(MSBuildProjectDirectory)/../$(GameVersion)/Assemblies/" />
+  </Target>
 </Project>

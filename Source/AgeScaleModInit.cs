@@ -8,7 +8,7 @@ namespace LifeStageAgeScaling
     {
         static AgeScaleModInit()
         {
-            new Harmony("xcqweas.AgeScaling").PatchAll();
+            new Harmony("xcqweas.AgeScaling").PatchAll(typeof(AgeScaleModInit).Assembly);
         }
     }
 }

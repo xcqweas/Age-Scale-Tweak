@@ -1,21 +1,69 @@
+using System;
 using HarmonyLib;
 using RimWorld;
 using Verse;
 
 namespace LifeStageAgeScaling.Patches
 {
-    [HarmonyPatch(typeof(Pawn_RelationsTracker), "LovinAgeFactor")]
-    public static class LovinAgeFactor_Patch
+    internal static class RomanceAdapter
     {
+        internal const string Har = "rimworld.erdelf.alien_race.main";
+        static readonly StatDef Lifespan = DefDatabase<StatDef>.GetNamedSilentFail("LifespanFactor");
+
+        static bool Profile(Pawn pawn, RomanceOptions options, out AdultProfile profile)
+        {
+            profile = default;
+            if (pawn?.ageTracker == null || pawn.RaceProps?.Humanlike != true ||
+                !pawn.DevelopmentalStage.Adult()) return false;
+
+            double age = pawn.ageTracker.AgeBiologicalYearsFloat;
+            double adult = Math.Max(18, pawn.ageTracker.AdultMinAge);
+            if (age < adult) return false;
+            double life = pawn.RaceProps.lifeExpectancy;
+            // Biological age already accounts for genes that slow or stop aging.
+            if (options.UseLifespanFactor && Lifespan != null) life *= pawn.GetStatValue(Lifespan);
+            profile = new AdultProfile(age, adult, life, pawn.def == ThingDefOf.Human);
+            return profile.Valid;
+        }
+
+        internal static bool TryEvaluate(Pawn a, Pawn b, bool social, out AgeFactors result)
+        {
+            result = default;
+            var o = AgeScaleMod.Settings?.Options;
+            if (o == null || !o.Enabled || (social && !o.Social) || a == b ||
+                !Profile(a, o, out var first) || !Profile(b, o, out var second) ||
+                (o.PreserveHumans && first.Baseline && second.Baseline)) return false;
+
+            bool mixed = a.def != b.def || first.Adult != second.Adult || first.Life != second.Life;
+            result = RomanceCalculator.Evaluate(first, second, a.gender == Gender.Male, mixed, o);
+            return true;
+        }
+    }
+
+    [HarmonyPatch(typeof(Pawn_RelationsTracker), "LovinAgeFactor", typeof(Pawn))]
+    static class LovinAgeFactorPatch
+    {
+        [HarmonyAfter(RomanceAdapter.Har)]
         [HarmonyPriority(Priority.Last)]
         static void Postfix(Pawn ___pawn, Pawn __0, ref float __result)
         {
-            if (___pawn == null || __0 == null)
-                return;
+            // Neither enable a blocked match nor discard other mods' multipliers.
+            if (__result <= 0 || !RomanceAdapter.TryEvaluate(___pawn, __0, false, out var age)) return;
+            __result *= (float)(age.Adjusted / age.Original);
+        }
+    }
 
-            __result = AgeScaleUtility.RomanceAgeCompatibility(___pawn, __0);
-
-            Log.Message($"[AgeScale] LovinAgeFactor patched {___pawn.LabelShortCap} -> {__0.LabelShortCap} = {__result:F3}");
+    [HarmonyPatch(typeof(Pawn_RelationsTracker), "CompatibilityWith", typeof(Pawn))]
+    static class SocialAgePatch
+    {
+        [HarmonyAfter(RomanceAdapter.Har)]
+        [HarmonyPriority(Priority.Last)]
+        static void Postfix(Pawn ___pawn, Pawn __0, ref float __result)
+        {
+            if (__result == 0 && ___pawn?.def != __0?.def) return;
+            if (!RomanceAdapter.TryEvaluate(___pawn, __0, true, out var age)) return;
+            // Preserve the random per-pair social offset, including HAR's cross-race result.
+            __result += (float)(age.AdjustedSocial - age.OriginalSocial);
         }
     }
 }
