@@ -12,7 +12,7 @@ The calculation uses years since adulthood divided by expected adult lifespan. L
 
 ## Scope
 
-The new settings control romance and social age effects only. The older fertility and childbirth patches remain active independently, including the legacy pregnancy chance override that can bypass sterility and fertility modifiers. Use a separate test save while evaluating this branch.
+The settings control romance and social age effects only. Age Scaling leaves pregnancy chance to the game, including its sterility checks, difficulty settings and fertility stat modifiers. The existing fertility age factor and childbirth quality adjustments remain active independently.
 
 ## Build and test
 
