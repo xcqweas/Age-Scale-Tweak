@@ -9,7 +9,8 @@ namespace LifeStageAgeScaling.Patches
     {
         static readonly StatDef Lifespan = DefDatabase<StatDef>.GetNamedSilentFail("LifespanFactor");
 
-        internal static bool TryGet(Pawn pawn, bool useLifespanFactor, out AdultProfile profile)
+        internal static bool TryGet(Pawn pawn, bool useLifespanFactor, out AdultProfile profile,
+                                    bool forFutureDeadline = false)
         {
             profile = default;
             if (pawn?.ageTracker == null || pawn.RaceProps?.Humanlike != true ||
@@ -17,11 +18,11 @@ namespace LifeStageAgeScaling.Patches
 
             double age = pawn.ageTracker.AgeBiologicalYearsFloat;
             double adult = Math.Max(18, pawn.ageTracker.AdultMinAge);
-            if (age < adult) return false;
+            if (age < adult && !forFutureDeadline) return false;
             double life = pawn.RaceProps.lifeExpectancy;
             // Biological age already accounts for genes that slow or stop aging.
             if (useLifespanFactor && Lifespan != null) life *= pawn.GetStatValue(Lifespan);
-            profile = new AdultProfile(age, adult, life, pawn.def == ThingDefOf.Human);
+            profile = new AdultProfile(Math.Max(age, adult), adult, life, pawn.def == ThingDefOf.Human);
             return profile.Valid;
         }
 

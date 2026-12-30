@@ -51,26 +51,30 @@ namespace LifeStageAgeScaling
         readonly Sample a = new Sample(0, true), b = new Sample(3, false);
         Vector2 scroll;
         bool expanded = true;
-        enum Tab { Romance, Fertility, Childbirth }
+        enum Tab { Romance, Fertility, Childbirth, Reversal }
         Tab selected;
-        static readonly string[] Tabs = { "Romance", "Fertility", "Childbirth" };
+        static readonly string[] Tabs = { "Romance", "Fertility", "Childbirth", "Age reversal" };
 
         public void Draw(Rect area, RomanceSettings settings)
         {
-            float tabWidth = (area.width - 16) / 3;
+            int columns = area.width < 500 ? 2 : Tabs.Length;
+            float tabWidth = (area.width + 8) / columns - 8;
             for (int i = 0; i < Tabs.Length; i++)
-                if (Widgets.ButtonText(new Rect(area.x + i * (tabWidth + 8), area.y, tabWidth, 30), Tabs[i]))
+                if (Widgets.ButtonText(new Rect(area.x + i % columns * (tabWidth + 8), area.y + i / columns * 36, tabWidth, 30), Tabs[i]))
                     selected = (Tab)i;
-            Widgets.DrawBoxSolid(new Rect(area.x + (int)selected * (tabWidth + 8), area.y + 30, tabWidth, 3), Adjusted);
-            area.yMin += 42;
+            Widgets.DrawBoxSolid(new Rect(area.x + (int)selected % columns * (tabWidth + 8),
+                area.y + (int)selected / columns * 36 + 30, tabWidth, 3), Adjusted);
+            area.yMin += 42 + (Tabs.Length / columns - 1) * 36;
             var font = Text.Font;
             var anchor = Text.Anchor;
             bool wide = area.width >= 720;
             float width = area.width - 20;
             float column = wide ? (width - 24) / 2 : width;
-            bool open = selected == Tab.Childbirth ? birthExpanded : selected == Tab.Fertility ? fertilityExpanded : expanded;
+            bool open = selected == Tab.Reversal ? reversalExpanded :
+                selected == Tab.Childbirth ? birthExpanded : selected == Tab.Fertility ? fertilityExpanded : expanded;
             var view = new Rect(0, 0, width, wide ? Height : Height + (open ? Height : 42));
-            if (selected == Tab.Childbirth) Widgets.BeginScrollView(area, ref birthScroll, view);
+            if (selected == Tab.Reversal) Widgets.BeginScrollView(area, ref reversalScroll, view);
+            else if (selected == Tab.Childbirth) Widgets.BeginScrollView(area, ref birthScroll, view);
             else if (selected == Tab.Fertility) Widgets.BeginScrollView(area, ref fertilityScroll, view);
             else Widgets.BeginScrollView(area, ref scroll, view);
             try
@@ -78,7 +82,12 @@ namespace LifeStageAgeScaling
                 Text.Font = GameFont.Small;
                 Text.Anchor = TextAnchor.MiddleLeft;
                 float x = wide ? column + 24 : 0, y = wide ? 0 : Height;
-                if (selected == Tab.Childbirth)
+                if (selected == Tab.Reversal)
+                {
+                    ReversalControls(column, settings);
+                    ReversalPreview(x, y, column, settings);
+                }
+                else if (selected == Tab.Childbirth)
                 {
                     BirthControls(column, settings);
                     BirthPreview(x, y, column, settings);

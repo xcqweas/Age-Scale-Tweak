@@ -15,6 +15,11 @@ namespace LifeStageAgeScaling
 
         public override string SettingsCategory() => "Age Scaling";
         public override void DoSettingsWindowContents(Rect rect) => window.Draw(rect, Settings);
+        public override void WriteSettings()
+        {
+            base.WriteSettings();
+            Patches.ReversalRuntime.UpdateDescription();
+        }
     }
 
     public sealed class RomanceSettings : ModSettings
@@ -22,6 +27,7 @@ namespace LifeStageAgeScaling
         public RomanceOptions Options = new RomanceOptions();
         public FertilityOptions Fertility = new FertilityOptions();
         public ChildbirthOptions Childbirth = new ChildbirthOptions();
+        public ReversalOptions Reversal = new ReversalOptions();
 
         public override void ExposeData()
         {
@@ -61,6 +67,22 @@ namespace LifeStageAgeScaling
             Scribe_Values.Look(ref c.Maximum, "birthMaximum", .5f);
             Scribe_Values.Look(ref c.Tail, "birthTail", 1f);
             if (Scribe.mode == LoadSaveMode.LoadingVars) c.Validate();
+
+            var r = Reversal;
+            Scribe_Values.Look(ref r.Enabled, "reversalEnabled", true);
+            Scribe_Values.Look(ref r.UseLifespan, "reversalUseLifespan", true);
+            Scribe_Values.Look(ref r.Threshold, "reversalThreshold", DemandAge.Lifespan);
+            Scribe_Values.Look(ref r.Ratio, "reversalRatio", .3125f);
+            Scribe_Values.Look(ref r.AdultYears, "reversalAdultYears", 2f);
+            Scribe_Values.Look(ref r.Interval, "reversalInterval", ReversalScale.Vanilla);
+            Scribe_Values.Look(ref r.Amount, "reversalAmount", ReversalScale.Vanilla);
+            Scribe_Values.Look(ref r.IntervalYears, "reversalIntervalYears", 1f);
+            Scribe_Values.Look(ref r.AmountYears, "reversalAmountYears", 1f);
+            Scribe_Values.Look(ref r.ExemptAgeless, "reversalExemptAgeless", true);
+            Scribe_Values.Look(ref r.ExemptStopped, "reversalExemptStopped", true);
+            Scribe_Values.Look(ref r.ExemptDiseaseFree, "reversalExemptDiseaseFree", false);
+            Scribe_Values.Look(ref r.ExemptDeathless, "reversalExemptDeathless", false);
+            if (Scribe.mode == LoadSaveMode.LoadingVars) r.Validate();
         }
     }
 }

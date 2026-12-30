@@ -18,6 +18,7 @@
     <loadAfter>
         <li>brrainz.harmony</li>
         <li>erdelf.humanoidalienraces</li>
+        <li>xcqweas.agereversaldemandtweak</li>
     </loadAfter>
-    <description>Adjust adult romance, social compatibility, fertility and maternal age contributions to childbirth quality across lifespans. Compare age curves and preview care conditions in mod settings.</description>
+    <description>Adjust adult romance, social compatibility, fertility and maternal age contributions to childbirth quality across lifespans. With Ideology, customize age reversal demands and biosculpter treatments. Preview each change in mod settings.</description>
 </ModMetaData>
