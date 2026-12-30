@@ -2,7 +2,7 @@
 
 Enable Harmony before Age Scaling. Open **Options → Mod settings → Age Scaling** to compare adult age preferences. The default Balanced preset preserves ordinary human pairs. Race mods such as Humanoid Alien Races still decide whether different races can form relationships.
 
-## Live preview
+## Romance preview
 
 Select two examples and edit their biological ages, adulthood thresholds, life expectancies or lifespan factors. The sample names describe hypothetical profiles. The preview uses the same calculator as gameplay and never edits pawns.
 
@@ -10,9 +10,19 @@ The two directional percentages show the age multiplier on attraction. Final suc
 
 The calculation uses years since adulthood divided by expected adult lifespan. Long-lived adults incur a smaller penalty for moderate differences. An extreme proportional age gap gradually cancels this benefit. The cross-species slider applies to distinct race definitions or different adult age or effective lifespan values. Gene-driven aging speed already changes biological age. The optional lifespan stat multiplies racial life expectancy separately.
 
-## Scope
+## Fertility preview
 
-The settings control romance and social age effects only. Age Scaling leaves pregnancy chance to the game, including its sterility checks, difficulty settings and fertility stat modifiers. The existing fertility age factor and childbirth quality adjustments remain active independently.
+Open **Fertility** and select an example. Switch sex, edit the adult age, life expectancy and lifespan factor, or drag the age slider. The graph compares vanilla and adjusted age multipliers. Examples do not load a particular race mod's custom curves or estimate the total probability of pregnancy.
+
+- **Gradual** is the default for scaled adults. Fertility falls smoothly through the halfway point.
+- **Vanilla-like** uses linear segments, including the steep late decline for female pawns.
+- **Fantasy** extends the plateau through half the usual decline and compresses the remaining decline to keep the same cutoff.
+
+Ordinary humans and custom race curves are preserved by default. Humans with modified effective lifespans can use the scaled curves. Short-lived adults retain a useful peak. The full longevity bonus applies after four doublings of the standard 62 adult years by default. Peak and cutoff sliders describe the fraction of adult life at full bonus.
+
+The optional permanent prime applies only to adults with the active Biotech Ageless gene. It takes precedence over preserving vanilla humans, while custom curve protection still applies. Biological age is used otherwise.
+
+The mod changes only the age component of fertility. RimWorld handles pregnancy chance, sterility, difficulty and other fertility modifiers. The older childbirth quality adjustment runs separately.
 
 ## Build and test
 

@@ -5,7 +5,7 @@ using Verse;
 
 namespace LifeStageAgeScaling
 {
-    internal sealed class RomanceWindow
+    internal sealed partial class AgeScalingWindow
     {
         const float Height = 542;
         static readonly string[] Models = { "Vanilla preferences", "Symmetric", "Similar life stages", "Age indifferent" };
@@ -51,22 +51,41 @@ namespace LifeStageAgeScaling
         readonly Sample a = new Sample(0, true), b = new Sample(3, false);
         Vector2 scroll;
         bool expanded = true;
+        bool fertilityTab;
 
         public void Draw(Rect area, RomanceSettings settings)
         {
+            float tabWidth = (area.width - 8) / 2;
+            Rect romance = new Rect(area.x, area.y, tabWidth, 30);
+            Rect fertility = new Rect(area.x + tabWidth + 8, area.y, tabWidth, 30);
+            if (Widgets.ButtonText(romance, "Romance")) fertilityTab = false;
+            if (Widgets.ButtonText(fertility, "Fertility")) fertilityTab = true;
+            Widgets.DrawBoxSolid(new Rect((fertilityTab ? fertility : romance).x, area.y + 30, tabWidth, 3), Adjusted);
+            area.yMin += 42;
             var font = Text.Font;
             var anchor = Text.Anchor;
             bool wide = area.width >= 720;
             float width = area.width - 20;
             float column = wide ? (width - 24) / 2 : width;
-            var view = new Rect(0, 0, width, wide ? Height : Height + (expanded ? Height : 42));
-            Widgets.BeginScrollView(area, ref scroll, view);
+            bool open = fertilityTab ? fertilityExpanded : expanded;
+            var view = new Rect(0, 0, width, wide ? Height : Height + (open ? Height : 42));
+            if (fertilityTab) Widgets.BeginScrollView(area, ref fertilityScroll, view);
+            else Widgets.BeginScrollView(area, ref scroll, view);
             try
             {
                 Text.Font = GameFont.Small;
                 Text.Anchor = TextAnchor.MiddleLeft;
-                Controls(column, settings);
-                Preview(wide ? column + 24 : 0, wide ? 0 : Height, column, settings.Options);
+                float x = wide ? column + 24 : 0, y = wide ? 0 : Height;
+                if (fertilityTab)
+                {
+                    FertilityControls(column, settings);
+                    FertilityPreview(x, y, column, settings.Fertility);
+                }
+                else
+                {
+                    Controls(column, settings);
+                    Preview(x, y, column, settings.Options);
+                }
             }
             finally
             {
@@ -102,13 +121,14 @@ namespace LifeStageAgeScaling
             TooltipHandler.TipRegion(rect, tip);
         }
 
-        static void Slider(float w, float y, string title, ref float val, float min, float max, string tip, bool percent = false)
+        static void Slider(float w, float y, string title, ref float val, float min, float max, string tip,
+                           bool percent = false, float step = .05f)
         {
             var row = new Rect(0, y, w, 25);
             Widgets.Label(row, title);
             Right(row, percent ? val.ToString("P0") : val.ToString("0.00"));
             TooltipHandler.TipRegion(row, tip);
-            val = Widgets.HorizontalSlider(new Rect(0, y + 26, w, 20), val, min, max, roundTo: .05f);
+            val = Widgets.HorizontalSlider(new Rect(0, y + 26, w, 20), val, min, max, roundTo: step);
         }
 
         static void Controls(float w, RomanceSettings settings)

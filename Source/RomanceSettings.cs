@@ -6,7 +6,7 @@ namespace LifeStageAgeScaling
     public sealed class AgeScaleMod : Mod
     {
         internal static RomanceSettings Settings;
-        readonly RomanceWindow window = new RomanceWindow();
+        readonly AgeScalingWindow window = new AgeScalingWindow();
 
         public AgeScaleMod(ModContentPack content) : base(content)
         {
@@ -20,6 +20,7 @@ namespace LifeStageAgeScaling
     public sealed class RomanceSettings : ModSettings
     {
         public RomanceOptions Options = new RomanceOptions();
+        public FertilityOptions Fertility = new FertilityOptions();
 
         public override void ExposeData()
         {
@@ -36,6 +37,20 @@ namespace LifeStageAgeScaling
             Scribe_Values.Look(ref o.Floor, "minimumAgeFactor", .2f);
             Scribe_Values.Look(ref o.MixedPenalty, "mixedPenalty", 1f);
             if (Scribe.mode == LoadSaveMode.LoadingVars) o.Validate();
+
+            var f = Fertility;
+            Scribe_Values.Look(ref f.Enabled, "fertilityEnabled", true);
+            Scribe_Values.Look(ref f.Shape, "fertilityShape", FertilityShape.Gradual);
+            Scribe_Values.Look(ref f.PreserveHumans, "fertilityKeepHumans", true);
+            Scribe_Values.Look(ref f.RespectCustom, "fertilityRespectCustom", true);
+            Scribe_Values.Look(ref f.UseLifespanFactor, "fertilityUseLifespan", true);
+            Scribe_Values.Look(ref f.AgelessPrime, "fertilityAgelessPrime", false);
+            Scribe_Values.Look(ref f.Doublings, "fertilityDoublings", 4f);
+            Scribe_Values.Look(ref f.FemalePeak, "fertilityFemalePeak", .52f);
+            Scribe_Values.Look(ref f.FemaleEnd, "fertilityFemaleEnd", .85f);
+            Scribe_Values.Look(ref f.MalePeak, "fertilityMalePeak", .72f);
+            Scribe_Values.Look(ref f.MaleEnd, "fertilityMaleEnd", 1f);
+            if (Scribe.mode == LoadSaveMode.LoadingVars) f.Validate();
         }
     }
 }

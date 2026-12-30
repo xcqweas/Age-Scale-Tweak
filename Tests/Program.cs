@@ -64,4 +64,71 @@ foreach (var exponent in new[] { .5f, 2, 5 })
     Near(Eval(human, new AdultProfile(age, 18, 80, true)).Adjusted,
          Eval(human, new AdultProfile(age, 18, 80, true)).Original);
 }
+var fertility = new FertilityOptions();
+Check(fertility.Shape == FertilityShape.Gradual, "Default shape");
+var f = FertilityCurve.For(elf, true, fertility);
+Near(f.Start, 22);
+Near(f.Peak, 224.51856);
+Near(f.Half, 295.39959);
+Near(f.Zero, 386.04020);
+Near(f.At(200), 1);
+var shortFemale = FertilityCurve.For(new AdultProfile(24, 18, 40), true, fertility);
+Near(shortFemale.Start, 19);
+Near(shortFemale.Peak, 26);
+Near(shortFemale.Half, 30);
+Near(shortFemale.Zero, 35);
+var oldMale = FertilityCurve.For(new AdultProfile(900, 25, 2000), false, fertility);
+Near(oldMale.Peak, 1447);
+Near(oldMale.Half, 1723.5);
+Near(oldMale.Zero, 2000);
+fertility.Shape = FertilityShape.VanillaLike;
+var vanillaLike = FertilityCurve.For(elf, true, fertility);
+Near(vanillaLike.At(f.Half + (f.Zero - f.Half) / 3), .1);
+Near(vanillaLike.At(f.Half + 2 * (f.Zero - f.Half) / 3), .02);
+fertility.Shape = FertilityShape.Fantasy;
+var fantasy = FertilityCurve.For(elf, true, fertility);
+Near(fantasy.Peak, (f.Peak + f.Zero) / 2);
+Near(fantasy.Zero, f.Zero);
+Near(fantasy.At(300), 1);
+Check(f.At(300) < .5 && f.At(300) > vanillaLike.At(300), "Three distinct curves");
+Near(FertilityCurve.For(human, true, fertility).At(40), .1);
+Near(FertilityCurve.For(human, false, fertility).At(70), .5);
+Near(FertilityCurve.For(human, true, fertility, true).At(60), 0);
+fertility.AgelessPrime = true;
+Near(FertilityCurve.For(human, true, fertility, true).At(60), 1);
+Near(FertilityCurve.For(elf, true, fertility).At(450), 0);
+fertility.Enabled = false;
+Near(FertilityCurve.For(elf, true, fertility, true).At(200), 0);
+Check(!FertilityCurve.ShouldScale(new AdultProfile(23, 25, 800), new FertilityOptions(), false), "Maturity");
+
+foreach (var shape in Enum.GetValues<FertilityShape>())
+foreach (var female in new[] { true, false })
+foreach (double span in new[] { 1, 15, 22, 45, 62, 132, 480, 1975, 10000 })
+foreach (var saturation in new[] { 2, 4, 8 })
+foreach (var extreme in new[] { false, true })
+{
+    fertility = new FertilityOptions { Shape = shape, Doublings = saturation };
+    if (extreme)
+    {
+        fertility.FemalePeak = fertility.MalePeak = 2;
+        fertility.FemaleEnd = fertility.MaleEnd = -1;
+        fertility.Validate();
+    }
+    var curve = FertilityCurve.For(new AdultProfile(18, 18, 18 + span), female, fertility);
+    Check(curve.Start >= 18 && curve.Start < curve.Peak && curve.Peak < curve.Half &&
+          curve.Half < curve.Zero, "Ordered milestones");
+    Near(curve.At(18), female ? 2d / 3 : 1);
+    Near(curve.At(curve.Start), 1);
+    Near(curve.At(curve.Peak), 1);
+    Near(curve.At(curve.Half), .5);
+    Near(curve.At(curve.Zero), 0);
+    Near(curve.At(curve.Zero + 1), 0);
+    double last = 1;
+    for (int i = 1; i <= 100; i++)
+    {
+        double value = curve.At(curve.Peak + (curve.Zero - curve.Peak) * i / 100);
+        Check(value >= 0 && value <= last, "Monotonic decline");
+        last = value;
+    }
+}
 Console.WriteLine($"Passed {count} checks.");

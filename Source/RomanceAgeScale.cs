@@ -5,12 +5,11 @@ using Verse;
 
 namespace LifeStageAgeScaling.Patches
 {
-    internal static class RomanceAdapter
+    internal static class AdultProfileResolver
     {
-        internal const string Har = "rimworld.erdelf.alien_race.main";
         static readonly StatDef Lifespan = DefDatabase<StatDef>.GetNamedSilentFail("LifespanFactor");
 
-        static bool Profile(Pawn pawn, RomanceOptions options, out AdultProfile profile)
+        internal static bool TryGet(Pawn pawn, bool useLifespanFactor, out AdultProfile profile)
         {
             profile = default;
             if (pawn?.ageTracker == null || pawn.RaceProps?.Humanlike != true ||
@@ -21,17 +20,24 @@ namespace LifeStageAgeScaling.Patches
             if (age < adult) return false;
             double life = pawn.RaceProps.lifeExpectancy;
             // Biological age already accounts for genes that slow or stop aging.
-            if (options.UseLifespanFactor && Lifespan != null) life *= pawn.GetStatValue(Lifespan);
+            if (useLifespanFactor && Lifespan != null) life *= pawn.GetStatValue(Lifespan);
             profile = new AdultProfile(age, adult, life, pawn.def == ThingDefOf.Human);
             return profile.Valid;
         }
+
+    }
+
+    internal static class RomanceAdapter
+    {
+        internal const string Har = "rimworld.erdelf.alien_race.main";
 
         internal static bool TryEvaluate(Pawn a, Pawn b, bool social, out AgeFactors result)
         {
             result = default;
             var o = AgeScaleMod.Settings?.Options;
             if (o == null || !o.Enabled || (social && !o.Social) || a == b ||
-                !Profile(a, o, out var first) || !Profile(b, o, out var second) ||
+                !AdultProfileResolver.TryGet(a, o.UseLifespanFactor, out var first) ||
+                !AdultProfileResolver.TryGet(b, o.UseLifespanFactor, out var second) ||
                 (o.PreserveHumans && first.Baseline && second.Baseline)) return false;
 
             bool mixed = a.def != b.def || first.Adult != second.Adult || first.Life != second.Life;
