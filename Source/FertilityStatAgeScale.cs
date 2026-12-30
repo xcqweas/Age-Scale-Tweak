@@ -10,6 +10,7 @@ namespace LifeStageAgeScaling.Patches
     static class FertilityAgeFactorPatch
     {
         static readonly GeneDef Ageless = DefDatabase<GeneDef>.GetNamedSilentFail("Ageless");
+        internal static bool IsAgeless(Pawn pawn) => Ageless != null && pawn.genes?.HasActiveGene(Ageless) == true;
 
         [HarmonyAfter(RomanceAdapter.Har)]
         [HarmonyPriority(Priority.Last)]
@@ -21,7 +22,7 @@ namespace LifeStageAgeScaling.Patches
                 !AdultProfileResolver.TryGet(pawn, o.UseLifespanFactor, out var profile) ||
                 !pawn.ageTracker.CurLifeStage.reproductive) return;
 
-            bool ageless = o.AgelessPrime && Ageless != null && pawn.genes?.HasActiveGene(Ageless) == true;
+            bool ageless = o.AgelessPrime && IsAgeless(pawn);
             if (!FertilityCurve.ShouldScale(profile, o, ageless)) return;
 
             bool female = pawn.gender == Gender.Female;
@@ -66,10 +67,48 @@ namespace LifeStageAgeScaling.Patches
         {
             var data = Cache.GetValue(pawn.def, def => new RaceData(def));
             if (data.Alien) curve = female ? data.FemaleCurve : data.MaleCurve;
+            return MatchesDefault(curve, female);
+        }
+
+        static bool MatchesDefault(SimpleCurve curve, bool female)
+        {
             var points = female ? Female : Male;
             if (curve == null || curve.PointsCount * 2 != points.Length) return false;
             for (int i = 0; i < curve.PointsCount; i++)
                 if (curve[i].x != points[2 * i] || curve[i].y != points[2 * i + 1]) return false;
+            return true;
+        }
+
+        // Link a custom HAR curve only when it has an identifiable adult plateau
+        // and a single decline. Unusual shapes keep their original age contribution.
+        internal static bool TryMaternalTiming(Pawn pawn, double adult, out FertilityCurve? timing)
+        {
+            timing = null;
+            var data = Cache.GetValue(pawn.def, def => new RaceData(def));
+            var curve = data.FemaleCurve;
+            if (!data.Alien || MatchesDefault(curve, true)) return true;
+            if (curve == null || curve.PointsCount < 2) return false;
+            double top = curve.MaxY;
+            if (top <= 0) return false;
+            double start = -1, peak = -1, half = -1, zero = -1;
+            for (int i = 0; i < curve.PointsCount; i++)
+            {
+                var p = curve[i];
+                if (start < 0)
+                {
+                    if (p.y == top) start = peak = p.x;
+                    continue;
+                }
+                var prev = curve[i - 1];
+                if (p.y > prev.y || p.x <= prev.x || p.y < 0) return false;
+                if (p.y == top) peak = p.x;
+                if (half < 0 && p.y <= top / 2)
+                    half = prev.x + (p.x - prev.x) * (prev.y - top / 2) / (prev.y - p.y);
+                if (p.y == 0 && zero < 0) zero = p.x;
+            }
+            start = Math.Max(start, adult);
+            if (!(start <= peak && peak < half && half < zero)) return false;
+            timing = new FertilityCurve(true, FertilityShape.VanillaLike, start, peak, half, zero, adult);
             return true;
         }
 

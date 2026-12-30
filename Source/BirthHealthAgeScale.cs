@@ -1,44 +1,58 @@
 using HarmonyLib;
 using RimWorld;
-using UnityEngine;
 using Verse;
 
 namespace LifeStageAgeScaling.Patches
 {
-    [HarmonyPatch]
-    public static class PregnancyBirthQuality_Patch
+    internal static class MaternalAge
     {
-        private static System.Reflection.MethodBase _target;
-        private static bool _reportedMissingTarget;
+        internal static bool Applies(RitualOutcomeComp_PawnAge comp, Precept_Ritual ritual) =>
+            comp.roleId == "mother" && comp.curve != null && ritual?.def?.defName == "ChildBirth";
 
-        static System.Reflection.MethodBase TargetMethod()
+        internal static bool TryQuality(RitualOutcomeComp_PawnAge comp, Pawn mother, out float value)
         {
-            if (_target != null)
-                return _target;
+            value = 0;
+            var settings = AgeScaleMod.Settings;
+            if (settings == null || settings.Childbirth.Mode == BirthMode.Vanilla) return false;
+            var options = settings.Childbirth;
+            var fertility = settings.Fertility;
+            if (!AdultProfileResolver.TryGet(mother, options.UseLifespan(fertility), out var profile)) return false;
 
-            _target = AccessTools.Method(typeof(PregnancyUtility), "GetBirthQualityFor");
-            return _target;
+            FertilityCurve? custom = null;
+            if (options.Mode == BirthMode.Linked && fertility.RespectCustom &&
+                !RaceCurves.TryMaternalTiming(mother, profile.Adult, out custom)) return false;
+            var mapping = new ChildbirthCurve(profile, options, fertility,
+                FertilityAgeFactorPatch.IsAgeless(mother), custom);
+            if (!mapping.Scaled) return false;
+            value = (float)mapping.Contribution(profile.Age, age => comp.curve.Evaluate((float)age));
+            return true;
         }
+    }
 
-        static bool Prepare()
+    // Abstract quality is used by the preview and births without a running ritual.
+    [HarmonyPatch(typeof(RitualOutcomeComp_PawnAge), "GetQualityFactor")]
+    static class BirthAgePreviewPatch
+    {
+        static void Postfix(RitualOutcomeComp_PawnAge __instance, Precept_Ritual ritual,
+                            RitualRoleAssignments assignments, QualityFactor __result)
         {
-            bool ok = TargetMethod() != null;
-            if (!ok && !_reportedMissingTarget)
-            {
-                _reportedMissingTarget = true;
-                Log.Warning("[AgeScaling] Could not patch birth quality: PregnancyUtility.GetBirthQualityFor not found. Birth health scaling is disabled.");
-            }
-
-            return ok;
+            if (__result == null || assignments == null || !MaternalAge.Applies(__instance, ritual)) return;
+            if (!MaternalAge.TryQuality(__instance, assignments.FirstAssignedPawn("mother"), out var value)) return;
+            __result.quality = value;
+            __result.positive = value > 0;
+            __result.qualityChange = value.ToString("+0.#%;-0.#%;0%");
         }
+    }
 
-        static void Postfix(Pawn mother, ref float __result)
+    // Active childbirth rituals sum the offsets directly. Never multiply total quality.
+    [HarmonyPatch(typeof(RitualOutcomeComp_PawnAge), "QualityOffset")]
+    static class BirthAgeRitualPatch
+    {
+        static void Postfix(RitualOutcomeComp_PawnAge __instance, LordJob_Ritual ritual, ref float __result)
         {
-            if (mother == null)
-                return;
-
-            __result *= AgeScaleUtility.BirthQualityFactor(mother);
-            __result = Mathf.Clamp01(__result);
+            if (!MaternalAge.Applies(__instance, ritual?.Ritual)) return;
+            if (MaternalAge.TryQuality(__instance, ritual.PawnWithRole("mother"), out var value))
+                __result = value;
         }
     }
 }

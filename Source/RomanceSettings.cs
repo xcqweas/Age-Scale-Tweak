@@ -21,6 +21,7 @@ namespace LifeStageAgeScaling
     {
         public RomanceOptions Options = new RomanceOptions();
         public FertilityOptions Fertility = new FertilityOptions();
+        public ChildbirthOptions Childbirth = new ChildbirthOptions();
 
         public override void ExposeData()
         {
@@ -51,6 +52,15 @@ namespace LifeStageAgeScaling
             Scribe_Values.Look(ref f.MalePeak, "fertilityMalePeak", .72f);
             Scribe_Values.Look(ref f.MaleEnd, "fertilityMaleEnd", 1f);
             if (Scribe.mode == LoadSaveMode.LoadingVars) f.Validate();
+
+            var c = Childbirth;
+            Scribe_Values.Look(ref c.Mode, "birthMode", BirthMode.Linked);
+            Scribe_Values.Look(ref c.Ageless, "birthAgeless", AgelessBirth.FollowFertility);
+            Scribe_Values.Look(ref c.PreserveHumans, "birthKeepHumans", true);
+            Scribe_Values.Look(ref c.Minimum, "birthMinimum", 0f);
+            Scribe_Values.Look(ref c.Maximum, "birthMaximum", .5f);
+            Scribe_Values.Look(ref c.Tail, "birthTail", 1f);
+            if (Scribe.mode == LoadSaveMode.LoadingVars) c.Validate();
         }
     }
 }

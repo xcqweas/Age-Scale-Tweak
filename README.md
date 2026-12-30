@@ -22,7 +22,19 @@ Ordinary humans and custom race curves are preserved by default. Humans with mod
 
 The optional permanent prime applies only to adults with the active Biotech Ageless gene. It takes precedence over preserving vanilla humans, while custom curve protection still applies. Biological age is used otherwise.
 
-The mod changes only the age component of fertility. RimWorld handles pregnancy chance, sterility, difficulty and other fertility modifiers. The older childbirth quality adjustment runs separately.
+The mod changes only the age component of fertility. RimWorld handles pregnancy chance, sterility, difficulty and other fertility modifiers.
+
+## Childbirth preview
+
+The **Childbirth** tab adjusts the mother's age contribution for both organized and unattended births. The game still calculates medical assistance, room conditions, support and outcomes. The preview estimates total quality using the standard care bonuses. Its sliders and checkboxes for medical skill, cleanliness, bed, indoor location and a loved one affect only the example.
+
+- **Linked** follows the female fertility milestones by default. Gradual and Vanilla-like use the same milestones. Fantasy extends the peak. Turning off fertility scaling restores vanilla timing.
+- **Independent** uses the default lifespan milestones regardless of fertility slider values.
+- **Vanilla (off)** leaves childbirth unchanged.
+
+The calculation maps adulthood, peak start, peak end, half fertility and zero fertility to human ages 18, 20, 28, 35 and 50. The last stretch from half to zero fertility sets the duration of the remaining decline to equivalent age 65. Adjust its multiplier separately. The age contribution defaults to a minimum of 0 and a maximum of 50 percentage points. The limits apply to scaled mothers only. Turn off **Keep vanilla human quality** to include ordinary humans.
+
+Ageless mothers follow the fertility setting by default. Biological age and permanent prime are also available. Linked mode respects custom HAR fertility curves with recognizable milestones when custom curve protection is on. Unreadable or irregular custom curves retain vanilla maternal age quality. The example profiles do not load race-specific overrides.
 
 ## Build and test
 

@@ -33,7 +33,7 @@ namespace LifeStageAgeScaling
         public readonly bool Female, Permanent;
         public readonly FertilityShape Shape;
 
-        FertilityCurve(bool female, FertilityShape shape, double start, double peak,
+        internal FertilityCurve(bool female, FertilityShape shape, double start, double peak,
                        double half, double zero, double adult = 18, bool permanent = false)
         {
             Female = female; Shape = shape; Permanent = permanent;
@@ -52,8 +52,14 @@ namespace LifeStageAgeScaling
                                          bool ageless = false)
         {
             if (!ShouldScale(profile, options, ageless)) return Vanilla(female);
+            return Milestones(profile, female, options, ageless && options.AgelessPrime);
+        }
+
+        internal static FertilityCurve Milestones(AdultProfile profile, bool female, FertilityOptions options,
+                                                   bool permanent)
+        {
             double adult = profile.Adult, span = profile.Span;
-            if (ageless && options.AgelessPrime)
+            if (permanent)
                 return new FertilityCurve(female, options.Shape, adult, double.PositiveInfinity,
                     double.PositiveInfinity, double.PositiveInfinity, adult, true);
 

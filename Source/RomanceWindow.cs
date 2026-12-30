@@ -51,32 +51,39 @@ namespace LifeStageAgeScaling
         readonly Sample a = new Sample(0, true), b = new Sample(3, false);
         Vector2 scroll;
         bool expanded = true;
-        bool fertilityTab;
+        enum Tab { Romance, Fertility, Childbirth }
+        Tab selected;
+        static readonly string[] Tabs = { "Romance", "Fertility", "Childbirth" };
 
         public void Draw(Rect area, RomanceSettings settings)
         {
-            float tabWidth = (area.width - 8) / 2;
-            Rect romance = new Rect(area.x, area.y, tabWidth, 30);
-            Rect fertility = new Rect(area.x + tabWidth + 8, area.y, tabWidth, 30);
-            if (Widgets.ButtonText(romance, "Romance")) fertilityTab = false;
-            if (Widgets.ButtonText(fertility, "Fertility")) fertilityTab = true;
-            Widgets.DrawBoxSolid(new Rect((fertilityTab ? fertility : romance).x, area.y + 30, tabWidth, 3), Adjusted);
+            float tabWidth = (area.width - 16) / 3;
+            for (int i = 0; i < Tabs.Length; i++)
+                if (Widgets.ButtonText(new Rect(area.x + i * (tabWidth + 8), area.y, tabWidth, 30), Tabs[i]))
+                    selected = (Tab)i;
+            Widgets.DrawBoxSolid(new Rect(area.x + (int)selected * (tabWidth + 8), area.y + 30, tabWidth, 3), Adjusted);
             area.yMin += 42;
             var font = Text.Font;
             var anchor = Text.Anchor;
             bool wide = area.width >= 720;
             float width = area.width - 20;
             float column = wide ? (width - 24) / 2 : width;
-            bool open = fertilityTab ? fertilityExpanded : expanded;
+            bool open = selected == Tab.Childbirth ? birthExpanded : selected == Tab.Fertility ? fertilityExpanded : expanded;
             var view = new Rect(0, 0, width, wide ? Height : Height + (open ? Height : 42));
-            if (fertilityTab) Widgets.BeginScrollView(area, ref fertilityScroll, view);
+            if (selected == Tab.Childbirth) Widgets.BeginScrollView(area, ref birthScroll, view);
+            else if (selected == Tab.Fertility) Widgets.BeginScrollView(area, ref fertilityScroll, view);
             else Widgets.BeginScrollView(area, ref scroll, view);
             try
             {
                 Text.Font = GameFont.Small;
                 Text.Anchor = TextAnchor.MiddleLeft;
                 float x = wide ? column + 24 : 0, y = wide ? 0 : Height;
-                if (fertilityTab)
+                if (selected == Tab.Childbirth)
+                {
+                    BirthControls(column, settings);
+                    BirthPreview(x, y, column, settings);
+                }
+                else if (selected == Tab.Fertility)
                 {
                     FertilityControls(column, settings);
                     FertilityPreview(x, y, column, settings.Fertility);

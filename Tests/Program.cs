@@ -131,4 +131,83 @@ foreach (var extreme in new[] { false, true })
         last = value;
     }
 }
+var birth = new ChildbirthOptions();
+fertility = new FertilityOptions();
+Check(birth.Mode == BirthMode.Linked && birth.Minimum == 0, "Childbirth defaults");
+double Quality(ChildbirthCurve c, double age) => c.Contribution(age, ChildbirthCurve.StandardAge);
+ChildbirthCurve Birth(AdultProfile p, bool ageless = false) => new ChildbirthCurve(p, birth, fertility, ageless);
+var elfBirth = Birth(elf);
+Near(Quality(elfBirth, 20), .42);
+Near(Quality(elfBirth, 200), .50);
+Near(Quality(elfBirth, 300), .3847737);
+Near(Quality(elfBirth, 400), .1523);
+Near(Quality(elfBirth, 480), 0);
+Near(elfBirth.End, 476.6808);
+Near(elfBirth.Contribution(200, age => .37), .37);
+Near(ChildbirthCurve.Care(20, .6, 5, true, true), .5);
+Near(ChildbirthCurve.Care(12, .6, 5, true, true), .4);
+Near(ChildbirthCurve.Care(0, 0, 0, false, false), 0);
+Near(ChildbirthCurve.Care(10, .3, 2.5, false, false), .2);
+birth.Minimum = .2f;
+birth.Maximum = .4f;
+Near(Quality(Birth(elf), 200), .4);
+Near(Quality(Birth(elf), 480), .2);
+Near(Quality(Birth(human), 25), .5);
+Near(Quality(Birth(human), 80), 0);
+birth.PreserveHumans = false;
+Near(Quality(Birth(human), 80), .2);
+birth.Mode = BirthMode.Vanilla;
+Near(Quality(Birth(elf), 200), 0);
+birth = new ChildbirthOptions { Tail = 2 };
+Near(Birth(elf).End, f.Zero + 2 * (f.Zero - f.Half));
+birth.Tail = 1;
+fertility.Shape = FertilityShape.Fantasy;
+Near(Quality(Birth(elf), 300), .5);
+birth.Mode = BirthMode.Independent;
+Near(Quality(Birth(elf), 300), .3847737);
+birth.Mode = BirthMode.Linked;
+fertility.Enabled = false;
+Near(Quality(Birth(elf), 200), 0);
+fertility = new FertilityOptions { AgelessPrime = true };
+Near(Quality(Birth(human, true), 80), .5);
+birth.Ageless = AgelessBirth.BiologicalAge;
+Near(Quality(Birth(elf, true), 480), 0);
+birth.Ageless = AgelessBirth.PermanentPrime;
+Near(Quality(Birth(elf, true), 480), .5);
+Near(Quality(Birth(elf, false), 480), 0);
+var custom = new FertilityCurve(true, FertilityShape.VanillaLike, 23, 40, 80, 140, 20);
+Near(Quality(new ChildbirthCurve(elf, birth, fertility, false, custom), 80), .4);
+birth = new ChildbirthOptions { Minimum = .7f, Maximum = .2f, Tail = float.NaN, Mode = (BirthMode)999 };
+birth.Validate();
+Near(birth.Minimum, .2);
+Near(birth.Tail, 1);
+Check(birth.Mode == BirthMode.Linked, "Restore invalid birth mode");
+
+birth = new ChildbirthOptions { PreserveHumans = false };
+foreach (var shape in Enum.GetValues<FertilityShape>())
+foreach (double span in new[] { 1, 22, 45, 62, 132, 480, 1975, 10000 })
+foreach (float tail in new[] { .25f, 1f, 3f })
+{
+    var profile = new AdultProfile(18, 18, 18 + span);
+    fertility = new FertilityOptions { Shape = shape };
+    birth.Tail = tail;
+    var curve = Birth(profile);
+    var timing = FertilityCurve.For(profile, true, fertility);
+    Near(curve.EquivalentAge(timing.Start), 20);
+    Near(curve.EquivalentAge(timing.Peak), 28);
+    Near(curve.EquivalentAge(timing.Half), 35);
+    Near(curve.EquivalentAge(timing.Zero), 50);
+    Near(curve.EquivalentAge(curve.End), 65);
+    Near(Quality(curve, timing.Half), .4);
+    Near(Quality(curve, timing.Zero), .18);
+    Near(Quality(curve, curve.End), 0);
+    double last = .5;
+    for (int i = 0; i <= 100; i++)
+    {
+        double age = timing.Start + (curve.End - timing.Start) * i / 100;
+        double contribution = Quality(curve, age);
+        Check(contribution >= 0 && contribution <= last + 1e-10, "Maternal age decline");
+        last = contribution;
+    }
+}
 Console.WriteLine($"Passed {count} checks.");

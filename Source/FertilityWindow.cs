@@ -55,16 +55,7 @@ namespace LifeStageAgeScaling
                 Menu(Examples, sample.Load);
             if (Widgets.ButtonText(new Rect(right, y + 43, col, 28), sample.Male ? "Male" : "Female"))
                 sample.Male = !sample.Male;
-            Rect Field(float left, float top, string text)
-            {
-                float label = Math.Min(80, col * .55f);
-                Widgets.Label(new Rect(left, y + top, label, 26), text);
-                return new Rect(left + label, y + top, col - label, 26);
-            }
-            Widgets.TextFieldNumeric(Field(x, 78, "Age"), ref sample.Age, ref sample.AgeText, 18, 1000000);
-            Widgets.TextFieldNumeric(Field(right, 78, "Adult age"), ref sample.Adult, ref sample.AdultText, 18, 1000000);
-            Widgets.TextFieldNumeric(Field(x, 111, "Lifespan"), ref sample.Life, ref sample.LifeText, 1, 1000000);
-            Widgets.TextFieldNumeric(Field(right, 111, "Life factor"), ref sample.Factor, ref sample.FactorText, .01f, 1000);
+            SampleInputs(sample, x, y, col);
             Widgets.CheckboxLabeled(new Rect(x, y + 143, w, 26), "Preview active Ageless gene", ref previewAgeless);
             var p = sample.Profile(options.UseLifespanFactor);
             if (!p.Valid)
@@ -94,6 +85,21 @@ namespace LifeStageAgeScaling
             Widgets.Label(new Rect(x, y + 489, w, 51), "Example age factor only. Custom race curves and other fertility modifiers are excluded.");
         }
 
+        static void SampleInputs(Sample pawn, float x, float y, float col)
+        {
+            float right = x + col + 12;
+            Rect Field(float left, float top, string text)
+            {
+                float label = Math.Min(80, col * .55f);
+                Widgets.Label(new Rect(left, y + top, label, 26), text);
+                return new Rect(left + label, y + top, col - label, 26);
+            }
+            Widgets.TextFieldNumeric(Field(x, 78, "Age"), ref pawn.Age, ref pawn.AgeText, 18, 1000000);
+            Widgets.TextFieldNumeric(Field(right, 78, "Adult age"), ref pawn.Adult, ref pawn.AdultText, 18, 1000000);
+            Widgets.TextFieldNumeric(Field(x, 111, "Lifespan"), ref pawn.Life, ref pawn.LifeText, 1, 1000000);
+            Widgets.TextFieldNumeric(Field(right, 111, "Life factor"), ref pawn.Factor, ref pawn.FactorText, .01f, 1000);
+        }
+
         static void Key(float x, float y, float w, Color color, string name, double value)
         {
             Widgets.DrawBoxSolid(new Rect(x, y + 11, 12, 4), color);
@@ -101,17 +107,22 @@ namespace LifeStageAgeScaling
             Right(new Rect(x, y, w, 26), value.ToString("P1"));
         }
 
-        static void Graph(Rect rect, AdultProfile p, double end, FertilityCurve vanilla, FertilityCurve actual)
+        static void GraphAxes(Rect rect, AdultProfile p, double end, int maximum)
         {
-            double span = end - p.Adult;
             for (int i = 0; i <= 2; i++)
             {
                 float y = rect.yMax - i * rect.height / 2;
-                Right(new Rect(rect.x - 45, y - 12, 41, 24), (50 * i) + "%");
+                Right(new Rect(rect.x - 45, y - 12, 41, 24), (maximum * i / 2) + "%");
                 Widgets.DrawBoxSolid(new Rect(rect.x, y, rect.width, 1), new Color(.5f, .5f, .5f, .45f));
             }
             Widgets.Label(new Rect(rect.x, rect.yMax + 1, rect.width, 24), p.Adult.ToString("0"));
             Right(new Rect(rect.x, rect.yMax + 1, rect.width, 24), end.ToString("0.#"));
+        }
+
+        static void Graph(Rect rect, AdultProfile p, double end, FertilityCurve vanilla, FertilityCurve actual)
+        {
+            GraphAxes(rect, p, end, 100);
+            double span = end - p.Adult;
             if (Event.current.type != EventType.Repaint) return;
             float marker = rect.x + rect.width * (float)((p.Age - p.Adult) / span);
             Widgets.DrawBoxSolid(new Rect(marker, rect.y, 1, rect.height), Color.white);

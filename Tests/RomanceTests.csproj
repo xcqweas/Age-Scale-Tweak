@@ -6,5 +6,6 @@
   <ItemGroup>
     <Compile Include="../Source/RomanceCalculator.cs" Link="RomanceCalculator.cs" />
     <Compile Include="../Source/FertilityCalculator.cs" Link="FertilityCalculator.cs" />
+    <Compile Include="../Source/ChildbirthCalculator.cs" Link="ChildbirthCalculator.cs" />
   </ItemGroup>
 </Project>
