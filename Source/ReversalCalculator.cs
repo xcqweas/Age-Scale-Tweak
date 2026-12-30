@@ -50,7 +50,7 @@ namespace LifeStageAgeScaling
                 case DemandAge.AdultRelative: Threshold = profile.Adult + profile.Span * (7d / 62); break;
                 case DemandAge.Prime:
                     // A common reference for all pawns. Age 25 is 5/8 through the human 20–28 plateau.
-                    var timing = FertilityCurve.Milestones(profile, true, fertility, false);
+                    var timing = FertilityCurve.For(profile, true, fertility);
                     Threshold = timing.Start + (timing.Peak - timing.Start) * .625;
                     break;
             }
@@ -75,6 +75,16 @@ namespace LifeStageAgeScaling
         public long IntervalTicks => Math.Max(1L, (long)Math.Round(Math.Min(Interval, 1e10) * Year));
         public int ReversalTicks(double agingSpeed, long ticksSinceAdulthood = long.MaxValue) =>
             (int)Math.Max(0, Math.Min(Math.Min(int.MaxValue, ticksSinceAdulthood), Year * Amount * agingSpeed));
+
+        // Without a pawn the pod can show a fixed base amount, before the aging multiplier.
+        public static int UntunedTicks(ReversalOptions options, int original)
+        {
+            if (!options.Enabled) return original;
+            if (options.Amount == ReversalScale.Fixed) return (int)(Year * (double)options.AmountYears);
+            if (options.Amount == ReversalScale.MatchInterval && options.Interval == ReversalScale.Fixed)
+                return (int)(Year * (double)options.IntervalYears);
+            return original;
+        }
 
         // Vanilla saves max(reset age, 25 years) plus its grace period.
         // The additional reset age disambiguates early treatments in short-lived races.

@@ -54,6 +54,8 @@ namespace LifeStageAgeScaling.Patches
         [HarmonyPriority(Priority.Last)]
         static void Postfix(Pawn ___pawn, Pawn __0, ref float __result)
         {
+            // Vanilla applies no directional age preference to a genderless observer.
+            if (___pawn?.gender == Gender.None) return;
             // Neither enable a blocked match nor discard other mods' multipliers.
             if (__result <= 0 || !RomanceAdapter.TryEvaluate(___pawn, __0, false, out var age)) return;
             __result *= (float)(age.Adjusted / age.Original);

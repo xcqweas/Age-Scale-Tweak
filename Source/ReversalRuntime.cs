@@ -177,8 +177,9 @@ namespace LifeStageAgeScaling.Patches
     {
         internal static int Amount(int original, Pawn pawn)
         {
-            if (!ReversalRuntime.Enabled || ReversalRuntime.Options.Amount == ReversalScale.Vanilla ||
-                !ReversalRuntime.TryPlan(pawn, out var plan)) return original;
+            if (!ReversalRuntime.Enabled || ReversalRuntime.Options.Amount == ReversalScale.Vanilla) return original;
+            if (pawn == null) return ReversalPlan.UntunedTicks(ReversalRuntime.Options, original);
+            if (!ReversalRuntime.TryPlan(pawn, out var plan)) return original;
             var tracker = pawn.ageTracker;
             long adult = (long)(Math.Max(18d, tracker.AdultMinAge) * ReversalPlan.Year);
             return plan.ReversalTicks(tracker.AdultAgingMultiplier, tracker.AgeBiologicalTicks - adult);

@@ -8,7 +8,7 @@ Select two examples and edit their biological ages, adulthood thresholds, life e
 
 The two directional percentages show the age multiplier on attraction. Final success also depends on eligibility, opinion, other traits and partner relationships. The social offset excludes the game's random per-pair value. The Vanilla preset disables both adjustments. Restore balanced settings resets the controls.
 
-The calculation uses years since adulthood divided by expected adult lifespan. Long-lived adults incur a smaller penalty for moderate differences. An extreme proportional age gap gradually cancels this benefit. The cross-species slider applies to distinct race definitions or different adult age or effective lifespan values. Gene-driven aging speed already changes biological age. The optional lifespan stat multiplies racial life expectancy separately.
+The calculation uses years since adulthood divided by expected adult lifespan. Long-lived adults incur a smaller penalty for moderate differences. An extreme proportional age gap gradually cancels this benefit. The cross-species slider applies to distinct race definitions or different adult age or effective lifespan values. Genderless observers keep their original attraction factor. Social age scaling still applies. Gene-driven aging speed already changes biological age. The optional lifespan stat multiplies racial life expectancy separately.
 
 ## Fertility preview
 
@@ -44,12 +44,14 @@ Open **Age reversal** to preview an example pawn's first demand threshold, treat
 | --- | --- |
 | Lifespan ratio (default) | 31.25% of effective life expectancy, adjustable from 0% to 100% |
 | Adult-relative | Adulthood plus 7/62 of the expected adult lifespan |
-| Prime years | Five eighths of the way through the female fertility plateau, using the same reference for all adults |
+| Prime years | Five eighths of the way through the female fertility plateau for all adults. Preserved humans use age 25 even with Fantasy selected. |
 | Vanilla | Age 25, independent of the minimum |
 
 The first three choices start at least two years after adulthood by default. Set the minimum to zero to allow demands from adulthood. Age Scaling uses the race's adult age with a minimum of 18. The default threshold is 20 for a 40-year lifespan with adulthood at 18, 25 for an ordinary human and 156.25 for a 500-year lifespan with adulthood at 20. **Use lifespan stat** includes the pawn's LifespanFactor. Slower aging already delays reaching a biological age.
 
 **Interval** sets when another treatment is due. **Years reversed** sets how much biological age a biosculpter removes. Both default to vanilla, one year each at normal aging speed. Set each independently to a fixed number of years (0.05–100), the square root of lifespan divided by 80 (`sqrt(lifespan / 80)`), or the full ratio (`lifespan / 80`). **Match interval** uses the interval as the base reversal amount. RimWorld's adult aging multiplier applies to the amount. Custom reversals stop at adulthood and are limited to about 596.5 years per cycle by the game's tick counter.
+
+Untuned pods show the fixed base amount, including a matched fixed interval. Lifespan-dependent amounts use the vanilla placeholder until the pod has a pawn to evaluate.
 
 After treatment the next interval starts at the later of the resulting age and the demand threshold. Initial and recruitment grace periods still apply. Age Scaling keeps the vanilla deadline and records the biological age at each new reset. For older saves, it estimates missing timing when necessary, allowing 20 days of grace if a higher threshold postpones an initial demand and the original roll is unknown.
 
@@ -68,4 +70,6 @@ dotnet run --project Tests/RomanceTests.csproj
 
 Release builds install one AgeScale.dll into each version's Assemblies folder. Debug builds stay under Source/bin. The 1.5 and 1.6 builds use pinned RimRef packages from NuGet. The 1.7 build references the local RimWorld installation. Harmony is read from each corresponding version folder in Workshop item 2009463077. For other paths, set the MSBuild properties RimWorldInstall and HarmonyInstall to the game directory and Harmony mod root.
 
-The calculator tests run without a game installation. In a running game, check preset switching, saved settings after restart, both preview directions and the effect of disabling social scaling. A human aged 30 with male preferences evaluating an elf aged 200 (adult at 20, lifespan 500) should see the age multiplier rise from 20% to 69.6% with Balanced defaults.
+The calculator tests run without a game installation. To check the patched attraction factors against a local RimWorld 1.7 installation, run `pwsh -NoProfile -File Tests/RuntimeChecks.ps1` after a Release build using PowerShell on .NET 10 or later. The script uses synthetic pawns in a separate process.
+
+In a running game, check preset switching, saved settings after restart, both preview directions and the effect of disabling social scaling. A human aged 30 with male preferences evaluating an elf aged 200 (adult at 20, lifespan 500) should see the age multiplier rise from 20% to 69.6% with Balanced defaults.
